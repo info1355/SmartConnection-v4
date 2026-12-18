@@ -1,0 +1,54 @@
+name: Build SmartConnection Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Extract project archive
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p _project
+          unzip -o SmartConnection-v4-project.zip -d _project
+          echo "Archive contents:"
+          find _project -maxdepth 5 -type f | sort | head -250
+          if ! find _project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | grep -q .; then
+            echo "ERROR: ZIP does not contain an Android Gradle project (settings.gradle missing)."
+            exit 1
+          fi
+          ROOT="$(dirname "$(find _project -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -1)")"
+          cp -a "$ROOT"/. .
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            sudo apt-get update
+            sudo apt-get install -y gradle
+            gradle --no-daemon assembleDebug
+          fi
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartConnection-v4-APK
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
+          retention-days: 14
