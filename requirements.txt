@@ -1,0 +1,1 @@
+kivy>=2.3.0\nrequests>=2.31.0\ncertifi>=2024.2.2\narabic-reshaper>=3.0.0\npython-bidi>=0.4.2\n
